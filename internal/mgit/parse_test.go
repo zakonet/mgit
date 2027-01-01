@@ -133,6 +133,26 @@ func TestExtractReviewers(t *testing.T) {
 	if err != nil || len(reviewers) != 0 || !reflect.DeepEqual(kept, []string{"zakonet/mgit#1"}) {
 		t.Errorf("no reviewers: got %q / %q / %v", reviewers, kept, err)
 	}
+	// "--" ends flag parsing: a --reviewer after it is a positional
+	// argument for parseArgsE to reject, not a reviewer to request.
+	// Reviewers before the "--" are still extracted.
+	reviewers, kept, err = extractReviewers([]string{
+		"zakonet/mgit#1", "--reviewer", "alice", "--", "--reviewer", "bob",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(reviewers, []string{"alice"}) {
+		t.Errorf("reviewers after -- = %q, want [alice]", reviewers)
+	}
+	if !reflect.DeepEqual(kept, []string{"zakonet/mgit#1", "--", "--reviewer", "bob"}) {
+		t.Errorf("kept after -- = %q", kept)
+	}
+	if a, err := parseArgsE(kept, nil, nil); err != nil {
+		t.Fatal(err)
+	} else if err := checkMaxPos(a, 1); err == nil {
+		t.Error("positional --reviewer after --: want unexpected-argument error")
+	}
 	// A missing, flag-like or empty value is an error instead of
 	// requesting a review from "--json" or silently dropping it.
 	for _, argv := range [][]string{

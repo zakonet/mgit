@@ -270,7 +270,10 @@ func looksLikeFlag(tok string) bool {
 // A missing or flag-like value is an error, like other value flags:
 // "--reviewer --json" used to request a review from a user literally
 // named "--json", and a trailing "--reviewer" surfaced later as a
-// misleading "unknown flag".
+// misleading "unknown flag". Extraction stops at "--": everything
+// after it is positional, so "pr review OWNER/REPO#N -- --reviewer
+// alice" is an unexpected-argument error from parseArgsE instead of
+// silently requesting a review from alice.
 func extractReviewers(argv []string) (reviewers, kept []string, err error) {
 	add := func(v string) int {
 		n := 0
@@ -284,6 +287,9 @@ func extractReviewers(argv []string) (reviewers, kept []string, err error) {
 	}
 	for i := 0; i < len(argv); i++ {
 		switch {
+		case argv[i] == "--":
+			kept = append(kept, argv[i:]...)
+			return reviewers, kept, nil
 		case argv[i] == "--reviewer":
 			if i+1 >= len(argv) {
 				return nil, nil, fmt.Errorf("flag --reviewer needs a value")

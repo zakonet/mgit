@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Fix: `--reviewer` after `--` is no longer extracted as a
+  reviewer — `pr review OWNER/REPO#N -- --reviewer alice`
+  previously requested a review from alice even though everything
+  after `--` is positional; it is now an "unexpected argument"
+  error, like other commands. Reviewers before `--` still work.
 - Fix: repeating a value flag is now an error
   (`flag --branch given more than once`) instead of silently
   discarding the first value — `push --branch a --branch b`
